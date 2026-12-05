@@ -1,1 +1,1 @@
-# mentes-em-movimento
+# mentes-em-movimento grupo de estudos
