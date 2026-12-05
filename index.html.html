@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mentes em Movimento</title>
+<style>
+:root{--bg:#fff8f0;--card:#fff;--ink:#2b2320;--mut:#7a6b63;--ac:#e86a4a;--ac2:#4a7be8;--ok:#2e9e6b;--bad:#d9534f;--line:#f0e2d4;--bar:#f6d9cc;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#1d1816;--card:#2a2321;--ink:#f6ece6;--mut:#b5a59c;--line:#3d322d;--bar:#4a3731}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#1d1816;--card:#2a2321;--ink:#f6ece6;--mut:#b5a59c;--line:#3d322d;--bar:#4a3731}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Nunito","Segoe UI",system-ui,sans-serif}
+body{padding:12px 14px 90px;max-width:900px;margin:auto}
+*{box-sizing:border-box}
+header{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;margin-bottom:10px}
+.me{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:30px;padding:4px 12px 4px 6px;cursor:pointer;font-weight:700}
+.me b{font-size:26px}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:6px 12px;font-size:14px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:10px 0}
+h1{font-size:22px;margin:0 0 6px}h2{font-size:20px;margin:0 0 10px;line-height:1.3}
+p{margin:6px 0;color:var(--mut)}
+input,textarea{width:100%;font:inherit;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+input:focus,textarea:focus{outline:none;border-color:var(--ac)}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:11px 16px;font-weight:700;background:var(--ac);color:#fff}
+button.sec{background:var(--bar);color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.opt{display:block;width:100%;text-align:left;margin:8px 0;background:var(--bg);color:var(--ink);border:2px solid var(--line);position:relative;overflow:hidden}
+.opt.sel{border-color:var(--ac2)}.opt.ok{border-color:var(--ok)}.opt.no{border-color:var(--bad)}
+.opt i{position:absolute;left:0;top:0;bottom:0;background:var(--bar);opacity:.7;z-index:0}
+.opt span{position:relative;z-index:1}
+.cloud{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;align-items:center;padding:10px;min-height:120px}
+.cloud span{font-weight:800;line-height:1}
+.dl{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.dl:last-child{border:0}.dl .t{flex:1;word-break:break-word}
+.vote{background:var(--bar);color:var(--ink);padding:8px 12px}.vote.on{background:var(--ac2);color:#fff}
+.bar{height:12px;border-radius:8px;background:var(--bar);overflow:hidden;margin:6px 0 14px}.bar i{display:block;height:100%;background:var(--ac)}
+.emo{display:flex;gap:6px}.emo button{flex:1;font-size:26px;background:var(--bg);border:2px solid var(--line);padding:8px 0}.emo button.sel{border-color:var(--ac2);background:var(--bar)}
+.host{border:2px dashed var(--ac2);background:var(--card);border-radius:16px;padding:10px;margin-bottom:10px}
+.host button{padding:8px 12px;font-size:14px}.host .on{background:var(--ac2)}
+.react{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;justify-content:center;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
+.react button{font-size:24px;background:var(--card);border:1px solid var(--line);padding:6px 16px}
+.pop{position:fixed;bottom:70px;font-size:30px;pointer-events:none;animation:up 1.2s ease-out forwards}
+@keyframes up{to{transform:translateY(-160px);opacity:0}}
+.big{font-size:26px;font-weight:800;line-height:1.35}
+.pod{display:flex;gap:10px;align-items:center;padding:6px 0;font-weight:700}
+.small{font-size:13px;color:var(--mut)}
+</style>
+</head>
+<body>
+<header>
+  <div class="me" id="me" title="Toque para trocar de avatar">…</div>
+  <div class="chip" id="stat">…</div>
+</header>
+<div id="join"></div>
+<div id="host"></div>
+<div id="ui"></div>
+<div id="res"></div>
+<div class="react" id="react" hidden>
+  <button data-r="a">👏</button><button data-r="i">💡</button><button data-r="h">❤️</button>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const AV=["🦊","🐙","🦉","🐢","🦋","🐝","🦄","🐼","🐨","🦔","🐬","🦜","🐧","🦥","🦦","🐳"];
+const AD=["Curiosa","Serena","Criativa","Atenta","Ousada","Gentil","Brilhante","Calma","Sagaz","Alegre"];
+const COL=["#e86a4a","#4a7be8","#2e9e6b","#b45fd1","#d19a1f","#e0559b"];
+const PH=[["lobby","☕ Entrada"],["warm","☁️ Aquecimento"],["quiz","🎯 Quiz"],["doubt","💬 Dúvidas"],["chal","🎲 Desafio"],["fb","🌡️ Feedback"]];
+const WQ="Em uma palavra: o que vem à sua mente quando pensamos em “mente”?";
+const QZ=[
+{q:"Quem é considerado o fundador do Estruturalismo?",o:["John Watson","Wilhelm Wundt","Ulric Neisser","William James"],a:1,e:"Wundt defendia o estudo da experiência consciente, buscando os elementos básicos da sensação."},
+{q:"O Funcionalismo propunha estudar principalmente…",o:["Os processos do pensamento: o que a mente faz e para quê","Os conteúdos elementares da mente","Apenas o comportamento observável","A estrutura física do cérebro"],a:0,e:"O foco saiu dos conteúdos e foi para os processos do pensamento."},
+{q:"Quem é chamado de “pai” do Behaviorismo radical?",o:["Wilhelm Wundt","George Miller","John Watson","Noam Chomsky"],a:2,e:"Watson não via lugar para processos mentais internos na ciência. Skinner deu continuidade a essa linha."},
+{q:"Qual linguista criticou, em 1959, a explicação de Skinner sobre a linguagem?",o:["George Miller","Noam Chomsky","Ulric Neisser","Hermann Ebbinghaus"],a:1,e:"Chomsky destacou a base biológica e a criatividade da linguagem, que o reforço sozinho não explica."},
+{q:"O “mágico número sete”, de George Miller (1956), trata de…",o:["Quantas escolas de psicologia existem","Quantas horas de sono precisamos","Quantos anos durou o Behaviorismo","Limite da memória de curto prazo: cerca de sete itens"],a:3,e:"Miller mostrou que retemos cerca de sete itens de informação por vez, um marco da Revolução Cognitiva."}
+];
+const FB=["O encontro foi claro e fácil de acompanhar?","Me senti à vontade para participar?","Quero continuar e ler o próximo capítulo?"];
+const EMO=["😞","🙁","😐","🙂","😍"];
+let db,uid,host=false,S={ph:"lobby",q:0,rev:false,ch:"",done:[],e:0},U={},me=null,key="",rt=null,armed=false;
+const E=()=>S.e||0;
+const act=()=>Object.entries(U).filter(([,u])=>u.e===E());
+const newMe=(av,nm)=>({av:av||AV[Math.random()*AV.length|0],nm:nm||("Mente "+AD[Math.random()*AD.length|0]),w:"",qa:{},d:"",v:[],c:"",f:{},r:{a:0,i:0,h:0},e:E()});
+let peer,conn,tm=null,retrying=false,hid="";const conns=new Set();
+const cut=(x,n)=>String(x==null?"":x).slice(0,n);
+const num=o=>{const x={};for(const k in (o||{})){const n=+o[k];if(isFinite(n))x[cut(k,3)]=n}return x};
+const clean=d=>{d=d||{};const r=d.r||{};return{av:cut(d.av,4),nm:cut(d.nm,30),w:cut(d.w,24),d:cut(d.d,160),c:cut(d.c,160),e:+d.e||0,qa:num(d.qa),f:num(d.f),v:Array.isArray(d.v)?d.v.slice(0,200).map(x=>cut(x,40)):[],r:{a:Math.min(+r.a||0,999),i:Math.min(+r.i||0,999),h:Math.min(+r.h||0,999)}}};
+const paintAll=()=>{paintUI();paintRes()};
+const bc=()=>{tm=null;const m={t:"sync",S,U};conns.forEach(c=>{try{c.open&&c.send(m)}catch(e){}})};
+const dirty=()=>{if(me&&me.e!==E()){me=newMe(me.av,me.nm)}if(me)U[uid]=me;paintAll();if(!tm)tm=setTimeout(bc,400)};
+const save=()=>{if(host){dirty()}else if(conn&&conn.open){conn.send({t:"me",d:me})}};
+const pushS=()=>{dirty()};
+const hue=s=>COL[[...s].reduce((a,c)=>a+c.charCodeAt(0),0)%COL.length];
+const nameOf=u=>esc(u.av+" "+u.nm);
+
+function paintHead(){
+  $("#me").innerHTML="<b>"+esc(me.av)+"</b><span>"+esc(me.nm)+"</span>";
+  const tot=act().reduce((n,[,u])=>n+u.r.a+u.r.i+u.r.h,0);
+  const lv=tot>=50?"🏆 Mente Brilhante!":tot>=20?"⭐ Brilhando":"🌱 Aquecendo";
+  $("#stat").textContent="👥 "+act().length+" · "+lv+" · "+tot+" reações";
+}
+function paintHost(){
+  if(!host){return}
+  $("#host").innerHTML='<div class="host"><b>🎛️ Painel do apresentador</b> <span class="small">(só você vê)</span><div class="row">'+
+  PH.map(([k,l])=>'<button data-ph="'+k+'" class="'+(S.ph===k?"on":"sec")+'">'+l+'</button>').join("")+'</div>'+
+  (S.ph==="quiz"?'<div class="row"><button class="sec" data-a="prev">◀</button><button data-a="rev">👁 Revelar</button><button class="sec" data-a="next">▶ Próxima ('+(S.q+1)+"/"+QZ.length+')</button></div>':"")+
+  (S.ph==="chal"?'<div class="row"><button data-a="draw">🎲 Sortear desafio</button></div>':"")+
+  '<div class="row"><button class="sec" data-a="reset">'+(armed?"Clique de novo para confirmar":"↺ Zerar respostas")+'</button></div></div>';
+}
+function paintUI(){
+  const k=S.ph+"|"+S.q+"|"+S.rev+"|"+E();
+  if(k===key)return; key=k;
+  let h="";
+  if(S.ph==="lobby")h='<div class="card"><h1>Bem-vinda(o), Mente em Movimento! 🧠</h1><p>Aqui você participa de forma anônima, com este avatar. Toque nele (no topo) para trocar quando quiser.</p><p>Aguarde: o apresentador vai abrir a primeira atividade. Enquanto isso, use 👏 💡 ❤️ para reagir.</p></div>';
+  if(S.ph==="warm")h='<div class="card"><h2>☁️ '+esc(WQ)+'</h2><input id="in" maxlength="24" placeholder="Digite uma palavra" value="'+esc(me.w)+'"><div class="row"><button data-a="sendw">Enviar</button></div></div>';
+  if(S.ph==="quiz"){const q=QZ[S.q],my=me.qa[S.q];
+    h='<div class="card"><p>Pergunta '+(S.q+1)+" de "+QZ.length+"</p><h2>"+esc(q.q)+"</h2>"+q.o.map((t,i)=>'<button class="opt'+(my===i?" sel":"")+'" data-o="'+i+'" '+((my!=null||S.rev)?"disabled":"")+"><i style='width:0'></i><span>"+esc(t)+"</span></button>").join("")+'<div id="exp"></div></div>';}
+  if(S.ph==="doubt")h='<div class="card"><h2>💬 Deixe aqui sua dúvida ou ponto para voltarmos</h2><textarea id="in" rows="3" maxlength="160" placeholder="Escreva e envie. Depois vote nas dúvidas dos colegas.">'+esc(me.d)+'</textarea><div class="row"><button data-a="sendd">Enviar</button></div><p class="small">As mais votadas sobem no ranking e entram primeiro na discussão.</p></div>';
+  if(S.ph==="chal")h='<div class="card"><h2>🎲 Momento desafio</h2><p>Escreva uma pergunta anônima para o grupo. O apresentador sorteia uma e todos respondem em voz alta.</p><textarea id="in" rows="2" maxlength="160" placeholder="Sua pergunta para o grupo">'+esc(me.c)+'</textarea><div class="row"><button data-a="sendc">Enviar</button></div></div>';
+  if(S.ph==="fb")h='<div class="card"><h2>🌡️ Termômetro do encontro</h2>'+FB.map((t,i)=>'<p style="color:var(--ink);margin-top:14px"><b>'+esc(t)+'</b></p><div class="emo">'+EMO.map((m,j)=>'<button data-f="'+i+","+(j+1)+'" class="'+(me.f[i]===j+1?"sel":"")+'">'+m+"</button>").join("")+"</div>").join("")+"</div>";
+  $("#ui").innerHTML=h;
+}
+function paintRes(){
+  paintHead();paintHost();
+  const A=act().map(([id,u])=>({id,...u}));let h="";
+  if(S.ph==="warm"){
+    const c={};A.forEach(u=>{const w=(u.w||"").trim().toLowerCase();if(w)c[w]=(c[w]||0)+1});
+    const mx=Math.max(1,...Object.values(c));
+    h='<div class="card"><div class="cloud">'+(Object.keys(c).length?Object.entries(c).map(([w,n])=>'<span style="font-size:'+(16+n/mx*38)+"px;color:"+hue(w)+'">'+esc(w)+"</span>").join(""):'<p>As palavras vão aparecer aqui…</p>')+"</div></div>";
+  }
+  if(S.ph==="quiz"){
+    const q=QZ[S.q],ans=A.filter(u=>u.qa[S.q]!=null),n=ans.length;
+    if(S.rev){
+      h+='<div class="card"><b>✅ Resposta: '+esc(q.o[q.a])+"</b><p>"+esc(q.e)+"</p></div>";
+      document.querySelectorAll("#ui .opt").forEach((b,i)=>{const c=ans.filter(u=>u.qa[S.q]===i).length;b.classList.add(i===q.a?"ok":(b.classList.contains("sel")?"no":"x"));b.firstChild.style.width=(n?c/n*100:0)+"%";b.lastChild.textContent=q.o[i]+" · "+c});
+      const rk=A.map(u=>({u,s:QZ.reduce((t,z,i)=>t+(u.qa[i]===z.a?1:0),0)})).sort((x,y)=>y.s-x.s).slice(0,3);
+      h+='<div class="card"><b>🏅 Pódio parcial</b>'+rk.map((r,i)=>'<div class="pod">'+["🥇","🥈","🥉"][i]+" "+nameOf(r.u)+" · "+r.s+" acerto(s)</div>").join("")+"</div>";
+    }else h+='<div class="card small">'+n+" de "+A.length+" já responderam. Aguardando o apresentador revelar…</div>";
+  }
+  if(S.ph==="doubt"){
+    const D=A.filter(u=>(u.d||"").trim()).map(u=>({id:u.id,t:u.d,n:A.filter(x=>(x.v||[]).includes(u.id)).length})).sort((a,b)=>b.n-a.n);
+    h='<div class="card"><b>📊 Ranking de dúvidas</b>'+(D.length?D.map((d,i)=>'<div class="dl"><b>'+(i+1)+'º</b><div class="t">'+esc(d.t)+'</div>'+(d.id===uid?'<span class="chip">'+d.n+" 👍</span>":'<button class="vote'+(me.v.includes(d.id)?" on":"")+'" data-v="'+d.id+'">👍 '+d.n+"</button>")+"</div>").join(""):"<p>Nenhuma dúvida ainda.</p>")+"</div>";
+  }
+  if(S.ph==="chal"){
+    const u=U[S.ch],n=A.filter(x=>(x.c||"").trim()).length;
+    h=(u&&u.c?'<div class="card"><p>🎯 Desafio sorteado, de alguém do grupo:</p><div class="big">'+esc(u.c)+"</div></div>":"")+'<div class="card small">'+n+" pergunta(s) enviada(s) de forma anônima.</div>";
+  }
+  if(S.ph==="fb"){
+    h='<div class="card"><b>📈 Resultado do grupo</b>'+FB.map((t,i)=>{const v=A.map(u=>u.f&&u.f[i]).filter(Boolean),m=v.length?v.reduce((a,b)=>a+b,0)/v.length:0;return"<p style='color:var(--ink);margin-top:12px'>"+esc(t)+" <b>"+(m?m.toFixed(1)+" / 5 "+EMO[Math.round(m)-1]:"–")+"</b></p><div class=bar><i style='width:"+m/5*100+"%'></i></div>"}).join("")+'<p class="small">'+A.filter(u=>Object.keys(u.f||{}).length).length+" participante(s) responderam.</p></div>";
+  }
+  $("#res").innerHTML=h;
+}
+document.addEventListener("click",async ev=>{
+  const b=ev.target.closest("button,.me");if(!b||!db)return;
+  const d=b.dataset;
+  if(b.id==="me"){const n=newMe();me.av=n.av;me.nm=n.nm;save();return}
+  if(d.r){me.r[d.r]++;const p=document.createElement("div");p.className="pop";p.textContent=b.textContent;p.style.left=(30+Math.random()*60)+"%";document.body.appendChild(p);setTimeout(()=>p.remove(),1300);clearTimeout(rt);rt=setTimeout(save,700);return}
+  if(d.ph){S={...S,ph:d.ph,q:0,rev:false};pushS();return}
+  if(d.o!=null){me.qa[S.q]=+d.o;save();key="";paintUI();return}
+  if(d.v){const i=me.v.indexOf(d.v);i<0?me.v.push(d.v):me.v.splice(i,1);save();return}
+  if(d.f){const[i,j]=d.f.split(",").map(Number);me.f[i]=j;save();b.parentNode.querySelectorAll("button").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");return}
+  const a=d.a;if(!a)return;
+  if(a==="gohost"){location.search="?apresentador";return}
+  if(a==="copy"){const i=$("#jl");i.select();try{navigator.clipboard.writeText(i.value)}catch(x){document.execCommand("copy")}b.textContent="Copiado ✓";return}
+  const v=($("#in")||{}).value;
+  if(a==="sendw"){me.w=(v||"").trim();save()}
+  if(a==="sendd"){me.d=(v||"").trim();save()}
+  if(a==="sendc"){me.c=(v||"").trim();save()}
+  if(!host)return;
+  if(a==="rev"){S.rev=true;pushS()}
+  if(a==="next"&&S.q<QZ.length-1){S.q++;S.rev=false;pushS()}
+  if(a==="prev"&&S.q>0){S.q--;S.rev=false;pushS()}
+  if(a==="draw"){const c=act().filter(([id,u])=>(u.c||"").trim()&&!(S.done||[]).includes(id));if(c.length){const p=c[Math.random()*c.length|0][0];S.ch=p;S.done=[...(S.done||[]),p];pushS()}}
+  if(a==="reset"){if(!armed){armed=true;paintHost();setTimeout(()=>{armed=false;paintHost()},4000)}else{armed=false;S={ph:"lobby",q:0,rev:false,ch:"",done:[],e:E()+1};pushS()}}
+});
+(()=>{
+  const msg=t=>{$("#ui").innerHTML='<div class="card"><h1>🧠 Mentes em Movimento</h1><p>'+t+"</p></div>"};
+  if(!window.Peer){msg("Não foi possível carregar a conexão. Verifique a internet e recarregue a página.");return}
+  const isHost=/apresentador/.test(location.search);hid=location.hash.slice(1);
+  if(!isHost&&!hid){$("#ui").innerHTML='<div class="card"><h1>🧠 Mentes em Movimento</h1><p>Participante: use o link que o apresentador enviou no chat.</p><div class="row"><button data-a="gohost">Sou o apresentador</button></div></div>';db=true;return}
+  host=isHost;
+  const ready=()=>{db=true;$("#react").hidden=false;key="";paintAll()};
+  if(host){
+    const start=(id,again)=>{
+      peer=new Peer(id);
+      peer.on("error",e=>{if(e.type==="unavailable-id"&&!again){try{localStorage.removeItem("mm_hid")}catch(x){}start("mm"+Math.random().toString(36).slice(2,8),true)}else msg("Erro de conexão ("+esc(e.type)+"). Recarregue a página.")});
+      peer.on("disconnected",()=>{try{peer.reconnect()}catch(e){}});
+      peer.on("open",pid=>{
+        try{localStorage.setItem("mm_hid",pid)}catch(e){}
+        uid=pid;me=newMe();U[uid]=me;
+        const link=location.href.split(/[?#]/)[0]+"#"+pid;
+        $("#join").innerHTML='<div class="host"><b>🔗 Link dos participantes</b><input readonly id="jl" value="'+esc(link)+'"><div class="row"><button data-a="copy">Copiar link</button></div><p class="small">⚠️ Mantenha esta aba aberta durante todo o encontro. Nada é gravado: os dados ficam só na memória e somem ao fechar.'+(location.protocol==="file:"?" Atenção: o arquivo precisa estar hospedado online para os participantes abrirem.":"")+"</p></div>";
+        ready();
+      });
+      peer.on("connection",c=>{
+        c.on("open",()=>{conns.add(c);dirty()});
+        c.on("data",m=>{if(m&&m.t==="me"){U[c.peer]=clean(m.d);dirty()}});
+        c.on("close",()=>{conns.delete(c);delete U[c.peer];dirty()});
+        c.on("error",()=>{});
+      });
+    };
+    let id=null;try{id=localStorage.getItem("mm_hid")}catch(e){}
+    start(id||"mm"+Math.random().toString(36).slice(2,8));
+  }else{
+    msg("Conectando à sala…");
+    const retry=()=>{if(retrying)return;retrying=true;setTimeout(()=>{retrying=false;connect()},3000)};
+    const connect=()=>{
+      conn=peer.connect(hid,{reliable:true});
+      conn.on("open",()=>{ready();save()});
+      conn.on("data",m=>{if(m&&m.t==="sync"){S={...S,...m.S};U=m.U||{};if(me.e!==E()){me=newMe(me.av,me.nm);save()}U[uid]=me;paintAll()}});
+      conn.on("close",()=>{db=false;$("#stat").textContent="⚠️ reconectando…";retry()});
+      conn.on("error",()=>{});
+    };
+    peer=new Peer();
+    peer.on("open",pid=>{uid=pid;me=newMe();connect()});
+    peer.on("disconnected",()=>{try{peer.reconnect()}catch(e){}});
+    peer.on("error",e=>{if(e.type==="peer-unavailable"){msg("A sala ainda não foi aberta pelo apresentador. Vamos tentar de novo automaticamente…");retry()}else if(e.type!=="disconnected"){msg("Não foi possível conectar ("+esc(e.type)+"). Tente recarregar a página.")}});
+  }
+})();
+</script>
+</body>
+</html>
